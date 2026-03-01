@@ -1,17 +1,63 @@
-// Minimal data model for MCP template demonstration
-// This DataEvent model provides a simple table for testing MCP queries
+import { OlapTable, ClickHouseEngines, Stream } from "@514labs/moose-lib";
 
-import { IngestPipeline, Key } from "@514labs/moose-lib";
+export interface AirQualityMeasurement {
+  locationId: number;
+  locationName: string;
+  locationType: string;
+  latitude: number | null;
+  longitude: number | null;
 
-export interface DataEvent {
-  eventId: Key<string>; // Primary key for ClickHouse table
+  // Raw particulate matter (µg/m³)
+  pm01: number;
+  pm02: number;
+  pm10: number;
+
+  // Corrected particulate matter (µg/m³)
+  pm01Corrected: number;
+  pm02Corrected: number;
+  pm10Corrected: number;
+
+  // 0.3µm particle count per dL
+  pm003Count: number;
+
+  // Ambient conditions
+  atmp: number;
+  rhum: number;
+  rco2: number;
+
+  // Corrected ambient conditions
+  atmpCorrected: number;
+  rhumCorrected: number;
+  rco2Corrected: number;
+
+  // VOC & NOx indices
+  tvoc: number;
+  tvocIndex: number;
+  noxIndex: number;
+
+  // Connectivity
+  wifi: number;
+
+  // Device metadata
   timestamp: Date;
-  eventType: string;
-  data: string;
+  serialno: string;
+  model: string;
+  firmwareVersion: string;
 }
 
-export const DataEventPipeline = new IngestPipeline<DataEvent>("DataEvent", {
-  table: true, // Create ClickHouse table
-  stream: true, // Enable streaming
-  ingestApi: true, // POST /ingest/DataEvent
+export const AirQualityTable = new OlapTable<AirQualityMeasurement>(
+  "air_quality_measurements",
+  {
+    engine: ClickHouseEngines.ReplacingMergeTree,
+    orderByFields: ["locationId", "serialno", "timestamp"],
+    ver: "timestamp",
+  },
+);
+
+export const AirQualityStream = new Stream<AirQualityMeasurement>(
+  "air_quality_stream",
+);
+
+AirQualityStream.addConsumer(async (record) => {
+  await AirQualityTable.insert([record]);
 });

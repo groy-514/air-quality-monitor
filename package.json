@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "pnpm --parallel --stream -r dev",
     "dev:moose": "pnpm --filter moosestack-service dev",
-    "dev:web": "pnpm --filter web-app dev"
+    "dev:web": "pnpm --filter web-app dev",
+    "backfill": "pnpm --filter moosestack-service backfill"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
